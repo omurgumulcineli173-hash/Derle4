@@ -1,0 +1,31 @@
+name: Derle Gamemode
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  derle:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derleyiciyi indir
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y libc6:i386 libstdc++6:i386
+          wget -q https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-linux.tar.gz
+          tar -xzf pawnc-3.10.10-linux.tar.gz
+          git clone --depth 1 https://github.com/pawn-lang/samp-stdlib.git stdlib
+          git clone --depth 1 https://github.com/pawn-lang/pawn-stdlib.git corelib
+      - name: Derle
+        run: |
+          KOK="$PWD"
+          export LD_LIBRARY_PATH="$KOK/pawnc-3.10.10-linux/lib"
+          PWN=$(find . -name duktur_rp.pwn | head -n 1)
+          cd "$(dirname "$PWN")"
+          "$KOK/pawnc-3.10.10-linux/bin/pawncc" duktur_rp.pwn -i"$KOK/stdlib" -i"$KOK/corelib" -i. -d0
+          cp duktur_rp.amx "$KOK/duktur_rp_cikti.amx"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: duktur_rp
+          path: duktur_rp_cikti.amx
+          
