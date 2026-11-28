@@ -20,12 +20,21 @@ jobs:
         run: |
           KOK="$PWD"
           export LD_LIBRARY_PATH="$KOK/pawnc-3.10.10-linux/lib"
-          PWN=$(find . -name duktur_rp.pwn | head -n 1)
-          cd "$(dirname "$PWN")"
+          # Adi "duktur" ile baslayan en buyuk pwn dosyasini bul
+          PWN=$(find . -type f -iname 'duktur*.pwn*' -printf '%s %p\n' | sort -nr | head -n 1 | cut -d' ' -f2-)
+          if [ -z "$PWN" ]; then
+            echo "HATA: duktur_rp.pwn depoda yok. Depodaki dosyalar:"
+            git ls-files
+            exit 1
+          fi
+          echo "Derlenen dosya: $PWN"
+          DIR=$(dirname "$PWN")
+          if [ "$PWN" != "$DIR/duktur_rp.pwn" ]; then cp "$PWN" "$DIR/duktur_rp.pwn"; fi
+          cd "$DIR"
           "$KOK/pawnc-3.10.10-linux/bin/pawncc" duktur_rp.pwn -i"$KOK/stdlib" -i"$KOK/corelib" -i. -d0
-          cp duktur_rp.amx "$KOK/duktur_rp_cikti.amx"
+          mkdir -p "$KOK/cikti"
+          cp duktur_rp.amx "$KOK/cikti/duktur_rp.amx"
       - uses: actions/upload-artifact@v4
         with:
           name: duktur_rp
-          path: duktur_rp_cikti.amx
-          
+          path: cikti/duktur_rp.amx
