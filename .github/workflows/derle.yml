@@ -16,20 +16,26 @@ jobs:
           tar -xzf pawnc-3.10.10-linux.tar.gz
           git clone --depth 1 https://github.com/pawn-lang/samp-stdlib.git stdlib
           git clone --depth 1 https://github.com/pawn-lang/pawn-stdlib.git corelib
+          wget -q https://github.com/katursis/Pawn.RakNet/releases/download/1.6.0/pawnraknet-1.6.0-linux.tar.gz
+          mkdir raknet
+          tar -xzf pawnraknet-1.6.0-linux.tar.gz -C raknet
+          INC=$(find raknet -name 'Pawn.RakNet.inc' | head -n 1)
+          if [ -z "$INC" ]; then echo "HATA: Pawn.RakNet.inc bulunamadi"; exit 1; fi
+          cp "$INC" stdlib/
       - name: Derle
         run: |
           KOK="$PWD"
           export LD_LIBRARY_PATH="$KOK/pawnc-3.10.10-linux/lib"
-          # Adi "duktur" ile baslayan en buyuk pwn dosyasini bul
-          PWN=$(find . -type f -iname 'duktur*.pwn*' -printf '%s %p\n' | sort -nr | head -n 1 | cut -d' ' -f2-)
+          # En yuksek surumlu duktur_v dosyasini bul (v5, v6 ...)
+          PWN=$(find . -type f -iname 'duktur_v*.pwn*' | sort -V | tail -n 1)
           if [ -z "$PWN" ]; then
-            echo "HATA: duktur_rp.pwn depoda yok. Depodaki dosyalar:"
+            echo "HATA: duktur_v*.pwn depoda yok. Depodaki dosyalar:"
             git ls-files
             exit 1
           fi
           echo "Derlenen dosya: $PWN"
           DIR=$(dirname "$PWN")
-          if [ "$PWN" != "$DIR/duktur_rp.pwn" ]; then cp "$PWN" "$DIR/duktur_rp.pwn"; fi
+          cp "$PWN" "$DIR/duktur_rp.pwn"
           cd "$DIR"
           "$KOK/pawnc-3.10.10-linux/bin/pawncc" duktur_rp.pwn -i"$KOK/stdlib" -i"$KOK/corelib" -i. -d0
           mkdir -p "$KOK/cikti"
